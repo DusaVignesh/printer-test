@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receipt Printing Demo</title>
+  <link rel="stylesheet" href="css/style.css?v=2">
+</head>
+<body>
+  <div class="app">
+    <!-- Control Panel -->
+    <aside class="sidebar" id="sidebar">
+      <h1>Receipt Printer Demo</h1>
+
+      <section class="panel">
+        <h2>Store Info</h2>
+        <div class="field">
+          <label for="storeName">Store Name</label>
+          <input type="text" id="storeName" value="Demo Store">
+        </div>
+        <div class="field">
+          <label for="storeAddress">Address</label>
+          <input type="text" id="storeAddress" value="123 Main Street, Cityville">
+        </div>
+        <div class="field">
+          <label for="storePhone">Phone</label>
+          <input type="text" id="storePhone" value="(555) 123-4567">
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Receipt Info</h2>
+        <div class="field">
+          <label for="orderNo">Order #</label>
+          <input type="text" id="orderNo" value="ORD-2026-0042">
+        </div>
+        <div class="field">
+          <label for="cashier">Cashier</label>
+          <input type="text" id="cashier" value="John D.">
+        </div>
+        <div class="field">
+          <label for="paymentMethod">Payment Method</label>
+          <select id="paymentMethod">
+            <option value="Cash">Cash</option>
+            <option value="Credit Card">Credit Card</option>
+            <option value="Debit Card">Debit Card</option>
+            <option value="Mobile Payment">Mobile Payment</option>
+            <option value="Gift Card">Gift Card</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Items</h2>
+        <div id="itemsContainer"></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="addItem">+ Add Item</button>
+      </section>
+
+      <section class="panel">
+        <h2>Adjustments</h2>
+        <div class="field">
+          <label for="taxRate">Tax Rate (%)</label>
+          <input type="number" id="taxRate" value="8.5" step="0.1" min="0" max="100">
+        </div>
+        <div class="field">
+          <label for="discountType">Discount</label>
+          <select id="discountType">
+            <option value="none">None</option>
+            <option value="percent">Percentage (%)</option>
+            <option value="fixed">Fixed Amount</option>
+          </select>
+        </div>
+        <div class="field" id="discountValueField" style="display:none">
+          <label for="discountValue">Discount Value</label>
+          <input type="number" id="discountValue" value="0" step="0.01" min="0">
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Printer Connection</h2>
+        <div class="field">
+          <label for="connectionType">Connection Type</label>
+          <select id="connectionType">
+            <option value="tcp">TCP/IP Network (ESC/POS)</option>
+            <option value="serial">Serial / COM Port</option>
+            <option value="windows">Windows Driver</option>
+            <option value="file">File Output (Debug)</option>
+          </select>
+        </div>
+
+        <!-- TCP/IP Config -->
+        <div class="conn-config" id="configTcp">
+          <div class="field">
+            <label for="tcpHost">Printer IP Address</label>
+            <input type="text" id="tcpHost" placeholder="192.168.1.100">
+          </div>
+          <div class="field">
+            <label for="tcpPort">Port</label>
+            <input type="number" id="tcpPort" value="9100">
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="testTcp">Test Connection</button>
+          <span class="test-result" id="testTcpResult"></span>
+        </div>
+
+        <!-- Serial Config -->
+        <div class="conn-config" id="configSerial" style="display:none">
+          <div class="field">
+            <label for="serialPort">COM Port</label>
+            <select id="serialPort"><option value="">Loading...</option></select>
+          </div>
+          <div class="field">
+            <label for="serialBaud">Baud Rate</label>
+            <select id="serialBaud">
+              <option value="9600">9600</option>
+              <option value="19200">19200</option>
+              <option value="38400">38400</option>
+              <option value="57600">57600</option>
+              <option value="115200">115200</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="testSerial">Test Connection</button>
+          <span class="test-result" id="testSerialResult"></span>
+        </div>
+
+        <!-- Windows Config -->
+        <div class="conn-config" id="configWindows" style="display:none">
+          <div class="field">
+            <label for="windowsPrinter">Printer</label>
+            <select id="windowsPrinter"><option value="">Loading...</option></select>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshWindows">Refresh List</button>
+        </div>
+
+        <!-- File Config -->
+        <div class="conn-config" id="configFile" style="display:none">
+          <p class="conn-note">Saves ESC/POS binary to a temp file for debugging. No physical printer needed.</p>
+        </div>
+
+        <div class="conn-status" id="connStatus"></div>
+      </section>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary btn-lg" id="printBtn">Print Receipt</button>
+        <button type="button" class="btn btn-secondary" id="resetBtn">Reset</button>
+      </div>
+    </aside>
+
+    <!-- Receipt Preview -->
+    <main class="preview-area">
+      <div class="preview-label">Receipt Preview</div>
+      <div class="receipt-wrapper size-thermal-80" id="receiptWrapper">
+        <div class="receipt" id="receipt"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Print Confirmation Modal -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Confirm Print</h2>
+        <button type="button" class="modal-close" id="confirmClose">&times;</button>
+      </div>
+      <div class="modal-body" style="text-align:center">
+        <div class="confirm-icon">&#x1F5A8;</div>
+        <p style="margin:12px 0">Printing to:</p>
+        <div class="confirm-target" id="confirmTarget"></div>
+        <p class="confirm-detail" id="confirmDetail"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="confirmCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmPrint">Print Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/app.js?v=4"></script>
+</body>
+</html>
